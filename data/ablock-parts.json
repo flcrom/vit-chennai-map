@@ -21,19 +21,71 @@
     ]
   },
   "parts": [
-    { "part": "north long elevation", "measured": false, "note": "mirror of the south elevation" },
-    { "part": "south long elevation", "measured": false, "note": "mirror of the north elevation" },
-    { "part": "donut hole through the middle", "measured": false, "note": "plan size not yet traced; front reads solid across the full width" },
-    { "part": "front end wall", "measured": false, "note": "carries the helipad and the white box" },
-    { "part": "helipad on the terrace, front", "measured": true, "note": "raised circular platform projecting past the wall line, brick rim, white curved fascia, flat deck; position and radius from the oblique aerial, radius 10 m" },
-    { "part": "white box with blue windows, first few floors", "measured": false, "note": "projects from the facade; floor range and projection not yet measured" },
-    { "part": "entrance stair under the box", "measured": false, "note": "width, riser count and depth not yet measured" },
-    { "part": "ground floor", "measured": false, "note": "taller than the residential floors; height not yet measured" },
-    { "part": "brick piers and white window bands", "measured": false, "note": "widths not yet traced" },
-    { "part": "glazed slot between white piers", "measured": false, "note": "width and depth not yet traced" },
-    { "part": "recessed window reveals", "measured": false, "note": "reveal depth not yet measured; this is what makes the windows read" },
-    { "part": "stepped parapet", "measured": false, "note": "steps rather than running flat" },
-    { "part": "A-BLOCK sign plate on the podium", "measured": true, "note": "present on the podium face in the right front side frame" }
+    {
+      "part": "north long elevation",
+      "measured": false,
+      "note": "mirror of the south elevation"
+    },
+    {
+      "part": "south long elevation",
+      "measured": false,
+      "note": "mirror of the north elevation"
+    },
+    {
+      "part": "donut hole through the middle",
+      "measured": false,
+      "note": "plan size not yet traced; front reads solid across the full width"
+    },
+    {
+      "part": "front end wall",
+      "measured": false,
+      "note": "carries the helipad and the white box"
+    },
+    {
+      "part": "helipad on the terrace, front",
+      "measured": true,
+      "note": "raised circular platform projecting past the wall line, brick rim, white curved fascia, flat deck; position and radius from the oblique aerial, radius 10 m"
+    },
+    {
+      "part": "white box with blue windows, first few floors",
+      "measured": false,
+      "note": "projects from the facade; floor range and projection not yet measured"
+    },
+    {
+      "part": "entrance stair under the box",
+      "measured": false,
+      "note": "width, riser count and depth not yet measured"
+    },
+    {
+      "part": "ground floor",
+      "measured": false,
+      "note": "taller than the residential floors; height not yet measured"
+    },
+    {
+      "part": "brick piers and white window bands",
+      "measured": false,
+      "note": "widths not yet traced"
+    },
+    {
+      "part": "glazed slot between white piers",
+      "measured": false,
+      "note": "width and depth not yet traced"
+    },
+    {
+      "part": "recessed window reveals",
+      "measured": false,
+      "note": "reveal depth not yet measured; this is what makes the windows read"
+    },
+    {
+      "part": "stepped parapet",
+      "measured": false,
+      "note": "steps rather than running flat"
+    },
+    {
+      "part": "A-BLOCK sign plate on the podium",
+      "measured": true,
+      "note": "present on the podium face in the right front side frame"
+    }
   ],
   "scaleMethod": "storey pitch in pixels from the front frame, scaled by the owner's floor count; band, pier, bay and slot widths then read as ratios of that pitch",
   "unmeasured": [
@@ -56,5 +108,27 @@
   "cautions": [
     "photo-08.png from the VIT photo set is C block, not A block; B block appears in it as background only",
     "the oblique aerial is for massing and roof equipment only; its camera azimuth is unmeasured and its detail is soft"
-  ]
+  ],
+  "trace": {
+    "method": "terrace wall traced in his front frame (image-a1823db6.jpg), storey pitch taken from the parapet course down to the plinth, then converted with 17 floors held at 54.4 m",
+    "units": "metres, derived; pixels in the frame noted",
+    "storeyPitch": 3.0,
+    "storeyPitchPx": 36,
+    "windowWidth": 1.8,
+    "windowWidthPx": 22,
+    "pierBetweenWindows": 1.9,
+    "pierBetweenWindowsPx": 23,
+    "windowBay": 3.75,
+    "glazedSlotWidth": 4.1,
+    "whiteFieldWidth": 10.8,
+    "brickFieldWidth": 7.2,
+    "fieldRhythm": "brick field two bays, white field three bays, both full height; the earlier reading of horizontal white bands was wrong, his elevations are vertical fields",
+    "contradictions": [],
+    "heldAsGiven": [
+      "54.4 m height",
+      "17 floors (his count)"
+    ],
+    "absorbed": "the taller ground floor (5.2 m, my estimate, unmeasured) sits inside the 54.4 m rather than being added to it",
+    "uncorrected": "the ~2 m window bay I had recorded earlier was a misreading of the 23 px: that 23 px is the pier between windows, not the bay, so the bay is 3.75 m and the 3.6 m tile in the model is within measurement error"
+  }
 }
