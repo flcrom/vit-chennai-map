@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VIT Chennai — Campus Model</title>
+<meta name="description" content="VIT Chennai campus in 3D, built from OpenStreetMap footprints. Orbit, zoom, inspect every block.">
+<meta name="theme-color" content="#08090a">
+<link rel="stylesheet" href="./styles.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<header class="masthead">
+  <div class="mark">VIT CHENNAI</div>
+  <div class="sub">Campus Model</div>
+  <div class="meta">
+    <span>12.8429&deg; N</span>
+    <span>80.1554&deg; E</span>
+    <span id="metaCount">—</span>
+  </div>
+</header>
+
+<aside class="rail" id="rail" aria-label="Building index">
+  <div class="rail-head">
+    <div class="rail-title">Index</div>
+    <label class="search">
+      <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="6.75" cy="6.75" r="4.75" fill="none" stroke="currentColor" stroke-width="1"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1"/></svg>
+      <input id="q" type="search" placeholder="Find a block" aria-label="Find a building by name" autocomplete="off" spellcheck="false">
+    </label>
+  </div>
+  <div class="rail-list" id="list"></div>
+  <div class="rail-foot" id="railFoot"></div>
+</aside>
+
+<section class="card" id="card" hidden aria-live="polite">
+  <button class="card-close" id="cardClose" aria-label="Close">
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1"/></svg>
+  </button>
+  <div class="card-kind" id="cardKind"></div>
+  <h2 class="card-name" id="cardName"></h2>
+  <dl class="card-facts" id="cardFacts"></dl>
+  <a class="card-link" id="cardLink" target="_blank" rel="noopener">OpenStreetMap object &rarr;</a>
+</section>
+
+<section class="sheet" id="sheet" hidden>
+  <div class="sheet-head">
+    <div class="sheet-title">What this model is</div>
+    <button class="sheet-close" id="sheetClose" aria-label="Close">
+      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</section>
+
+<footer class="base">
+  <div class="base-clock">
+    <span id="clock">--:--:--</span>
+    <span class="dim">IST</span>
+  </div>
+  <div class="base-sun">
+    <button class="chip" id="liveBtn" aria-pressed="true">Live</button>
+    <input id="timeRange" type="range" min="0" max="1439" step="1" aria-label="Time of day">
+    <span class="sun-read" id="sunRead">—</span>
+  </div>
+  <div class="base-right">
+    <div class="scale" id="scaleWrap">
+      <span class="scale-bar" id="scaleBar"></span>
+      <span class="scale-text" id="scaleText">100 m</span>
+    </div>
+    <div class="north" aria-hidden="true">
+      <svg viewBox="0 0 12 20" width="9" height="15"><path d="M6 1.5 6 18.5" stroke="currentColor" stroke-width="1"/><path d="M6 1.5 2.6 7.6 6 6.1 9.4 7.6Z" fill="currentColor"/></svg>
+      <span>N</span>
+    </div>
+    <button class="chip" id="themeBtn" aria-label="Switch theme">Light</button>
+    <button class="chip" id="dataBtn" aria-expanded="false">Data</button>
+    <a class="attrib" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap</a>
+  </div>
+</footer>
+
+<button class="rail-open" id="railOpen" aria-expanded="false">Index</button>
+
+<div class="hint" id="hint">Drag to orbit &middot; Scroll to zoom &middot; Click a block</div>
+
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>
