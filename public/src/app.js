@@ -689,7 +689,7 @@ function build(data, detail) {
     const cx = t.pts.reduce((a, q) => a + q[0], 0) / t.pts.length;
     const cz = t.pts.reduce((a, q) => a + q[1], 0) / t.pts.length;
     const holder = new THREE.Group();
-    const walls = new THREE.Mesh(wallGeometry(t.pts, h, 3.4, 1), mat.facade['plain:traced']);
+    const walls = new THREE.Mesh(wallGeometry(t.pts, h, 3.4, 1), mat.facade['plain:' + (t.conf === 'low' ? 'unknown' : 'traced')]);
     walls.castShadow = true; walls.receiveShadow = true;
     holder.add(walls);
     const roof = new THREE.Mesh(roofGeometry(t.pts, h), mat.roof);

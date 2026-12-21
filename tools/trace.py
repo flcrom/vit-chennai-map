@@ -63,7 +63,7 @@ mn = np.minimum(np.minimum(R, G), B)
 lum = (R * 0.3 + G * 0.59 + B * 0.11)
 
 green = (G > R + 4) & (G > B + 8) & (lum > 20)
-built = (lum > 92) & ((mx - mn) < 42) & (~green)
+built = (lum > 78) & (~green) & ~((mx - mn) < 18)
 
 # downscale by 2 for blob work
 ds = 2
@@ -159,7 +159,7 @@ print('trees', len(trees))
 
 # ---- traced structures ----
 tr_min = int((220.0) / (MPP2 ** 2))
-tr_max = int((6000.0) / (MPP2 ** 2))
+tr_max = int((9000.0) / (MPP2 ** 2))
 traced = []
 for pix in blobs(b2, tr_min, tr_max):
     ys_ = np.array([p[0] for p in pix], float)
@@ -187,13 +187,13 @@ for pix in blobs(b2, tr_min, tr_max):
         continue
     aspect = max(hu, hv) / max(1e-3, min(hu, hv))
     fill = area / (4 * hu * hv)
-    if fill < 0.48 or aspect > 5:
+    if fill < 0.40 or aspect > 5:
         continue
     corners = []
     for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
         corners.append([round(x + u[0] * hu * su + v[0] * hv * sv, 1),
                         round(z + u[1] * hu * su + v[1] * hv * sv, 1)])
-    conf = 'high' if area >= 400 and fill >= 0.7 else ('med' if area >= 200 else 'low')
+    conf = 'high' if area >= 400 and fill >= 0.7 else ('med' if area >= 150 else 'low')
     traced.append({'pts': corners, 'area': round(area), 'c': [round(x, 1), round(z, 1)], 'conf': conf})
 print('traced', len(traced))
 
