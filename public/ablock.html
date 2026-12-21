@@ -133,11 +133,12 @@ const FLOORS = 17;
 const FLOOR_M = 3.2;
 /* the court between the two long wings: the footprint inset 13 m, read
    against the oblique aerial and the satellite mosaic */
-const COURT = [[-369.4,-176.1],[-366.2,-181.4],[-365.3,-178.4],[-360.5,-176.6],
-  [-351.2,-168.5],[-343.9,-161.5],[-313.3,-121.5],[-292.0,-147.4],[-304.7,-185.1],
-  [-313.3,-192.2],[-321.3,-188.8],[-337.8,-203.2],[-339.0,-208.2],[-333.2,-206.5]]
-  /* pushed 16 m along the long axis: the front end reads as one broad slab */
-  .map(([x, z]) => [x + 15.1, z + 5.5]);
+const COURT = [[-368.0,-174.7],[-364.3,-181.9],[-363.8,-179.7],[-359.3,-178.2],[-349.9,-169.9],
+  [-342.4,-162.8],[-313.1,-123.4],[-293.9,-147.9],[-306.6,-184.2],[-314.1,-190.4],
+  [-322.0,-187.0],[-339.2,-201.9],[-339.6,-206.3],[-332.0,-205.0]]
+  /* a ring round the block: the hole sits in the middle, the front end is
+     part of the band and reads solid across the full width */
+  ;
 /* the drum at the court's west end, above the glazed core */
 const DRUM = { x: -338, z: -178, r: 10 };
 
@@ -235,8 +236,10 @@ const whiteTex = () => TEX.white || (TEX.white = canvasTex(128, 128, (x, w, h) =
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
   for (let b = 0; b < 2; b++) {
     const wx = 10 + b * 64, wy = h * 0.18, ww = 44, wh = h * 0.56;
-    x.fillStyle = '#f2efe8'; x.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);   /* frame */
+    x.fillStyle = '#f2efe8'; x.fillRect(wx - 5, wy - 5, ww + 10, wh + 10); /* frame */
+    x.fillStyle = '#8e8a82'; x.fillRect(wx - 2, wy - 2, ww + 4, wh + 4);   /* reveal */
     x.fillStyle = '#2b333a'; x.fillRect(wx, wy, ww, wh);                    /* glass */
+    x.fillStyle = '#1b2126'; x.fillRect(wx, wy, ww, 3);                     /* shadow under the head */
     x.fillStyle = '#5a6a74'; x.fillRect(wx + ww / 2 - 1, wy, 2, wh);        /* mullion */
     x.fillStyle = '#d8d4cc'; x.fillRect(wx - 5, wy + wh + 4, ww + 10, 4);   /* sill */
   }
@@ -382,9 +385,18 @@ grid.material.transparent = true;
 scene.add(grid);
 
 /* walls: brick strips and white strips, same footprint */
-const brick = new THREE.Mesh(stripGeom(PTS, H, 3.6, FLOORS, 'brick'), MAT.brick);
-const white = new THREE.Mesh(stripGeom(PTS, H, 3.6, FLOORS, 'white'), MAT.white);
-for (const m of [brick, white]) { m.castShadow = true; m.receiveShadow = true; building.add(m); }
+const GROUND_H = 5.2;          /* the ground floor is taller than the floors above */
+const UPPER_FLOORS = FLOORS - 1;
+const brick = new THREE.Mesh(stripGeom(PTS, H - GROUND_H, 3.6, UPPER_FLOORS, 'brick'), MAT.brick);
+const white = new THREE.Mesh(stripGeom(PTS, H - GROUND_H, 3.6, UPPER_FLOORS, 'white'), MAT.white);
+for (const m of [brick, white]) {
+  m.position.y = GROUND_H;
+  m.castShadow = true; m.receiveShadow = true; building.add(m);
+}
+/* the ground floor band, one taller storey */
+const gBrick = new THREE.Mesh(stripGeom(PTS, GROUND_H, 3.6, 1, 'brick'), MAT.brick);
+const gWhite = new THREE.Mesh(stripGeom(PTS, GROUND_H, 3.6, 1, 'white'), MAT.white);
+for (const m of [gBrick, gWhite]) { m.castShadow = true; m.receiveShadow = true; building.add(m); }
 
 /* the court, open to the sky */
 const courtWalls = new THREE.Mesh(skirtGeom(COURT, 0, H), MAT.white);
@@ -446,19 +458,19 @@ const TANX = Math.sin(FRONT.ang), TANZ = Math.cos(FRONT.ang);
 /* the white bay standing proud of the brick, left of the slot, floor after
    floor up to its own flat top */
 {
-  const bayH = H - 18;
-  const bay = new THREE.Mesh(new THREE.BoxGeometry(9, bayH, 1.8), MAT.white);
+  const bayH = 12.4;
+  const bay = new THREE.Mesh(new THREE.BoxGeometry(13, bayH, 2.6), MAT.white);
   bay.position.set(
     FRONT.px + FRONT.nx * 0.9 - TANX * 12.0,
-    6 + bayH / 2,
+    GROUND_H + bayH / 2,
     FRONT.pz + FRONT.nz * 0.9 - TANZ * 12.0
   );
   bay.rotation.y = FRONT.ang + Math.PI / 2;
   bay.castShadow = true;
   bay.receiveShadow = true;
   building.add(bay);
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.5, 2.4), MAT.parapet);
-  cap.position.set(bay.position.x, 6 + bayH + 0.25, bay.position.z);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.5, 3.2), MAT.parapet);
+  cap.position.set(bay.position.x, GROUND_H + bayH + 0.2, bay.position.z);
   cap.rotation.y = FRONT.ang + Math.PI / 2;
   building.add(cap);
 }
