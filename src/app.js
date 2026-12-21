@@ -837,7 +837,7 @@ function updateLabels() {
   for (const l of cands) {
     const isSel = state.selected === l.key || state.hovered === l.key;
     if (n >= budget && !isSel) { l.el.classList.remove('on'); continue; }
-    const box = { x: l._x - l._w / 2, y: l._y - 26, w: l._w, h: 24 };
+    const box = { x: l._x - l._w / 2, y: l._y - 30, w: l._w, h: 34 };
     let clash = false;
     for (const b of placed) {
       if (box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y) { clash = true; break; }
