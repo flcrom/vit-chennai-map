@@ -25,6 +25,13 @@
       "shown": "drum at the left of the frame, brick clad with a white rim and white cap; red brick strips dominant with narrower white strips between; windows in white frames in regular vertical stacks; single storey red brick podium with a long run of windows and a clipped hedge along the base",
       "read": "the drum sits on a corner and shows from two faces",
       "source": "owner, via parent, 06:43; label corrected from 'right side' to 'right-front side' at 06:43"
+    },
+    {
+      "file": "/downloads/image-77db28d3.jpg",
+      "ownerLabel": "right front side",
+      "shown": "the A-BLOCK sign plate on the podium, which proves the block; brick strips laid with pale horizontal coursing lines running the full height, so a strip reads as fine banded brick rather than flat colour; white strips between them with windows in white frames; podium in the same coursed brick with a white coping on top and a blue and white A-BLOCK sign plate on its face",
+      "read": "the coursing is the texture that makes the strips read at distance; the podium is settled by the sign",
+      "source": "owner, via parent, 06:44"
     }
   ],
   "modelChangesAppliedSoFar": [
@@ -34,9 +41,10 @@
     "balcony slabs stacked on the long elevation"
   ],
   "modelChangesPending": [
-    "brick strips should be wider than the white strips; currently equal",
-    "drum should be brick clad with a white rim, not white throughout",
-    "podium should read as red brick with a long run of windows",
-    "mass steps down at the far end; not modelled, needs the roof plan"
+    "brick strips laid with pale horizontal coursing, the single biggest read at distance",
+    "brick strips wider than the white strips; currently equal",
+    "drum brick clad with a white rim and cap, not white throughout",
+    "podium in the same coursed brick, white coping, and the A-BLOCK sign plate on its face",
+    "mass steps down at the far end; needs the roof plan"
   ]
 }

@@ -321,7 +321,7 @@ function makeMaterials() {
     const base = k === 'brick' ? p.brick : p.ablockWhite;
     for (const [v, em] of [['base', 0], ['hover', 0.10], ['sel', 0.20]]) {
       mat.ablock[k + ':' + v] = new THREE.MeshLambertMaterial({
-        map: facadeTex('punched'), color: base, side: THREE.DoubleSide,
+        map: k === 'brick' ? brickTex() : facadeTex('punched'), color: base, side: THREE.DoubleSide,
         emissive: new THREE.Color(p.bldgEdge), emissiveIntensity: em
       });
     }
@@ -455,9 +455,11 @@ function stripGeometry(pts, h, bay, floors, pick) {
       const p0 = [a[0] + dx * t0, a[1] + dz * t0];
       const p1 = [a[0] + dx * t1, a[1] + dz * t1];
       const segLen = len / segs;
-      const key = ((k + Math.round(run / strip)) % 2) ? 'brick' : 'white';
+      const pat = [0, 1, 1, 2];
+      const idx = (k + Math.round(run / strip) + 4000) % 4;
+      const key = pat[idx] === 2 ? 'white' : 'brick';
       if (key !== pick) continue;
-      const u0 = 0, u1 = segLen / bay;
+      const u0 = 0, u1 = segLen / (key === 'white' ? 7.5 : bay);
       pos.push(p0[0], 0, p0[1], p1[0], 0, p1[1], p1[0], h, p1[1]);
       uv.push(u0, 0, u1, 0, u1, floors);
       pos.push(p0[0], 0, p0[1], p1[0], h, p1[1], p0[0], h, p0[1]);
@@ -468,6 +470,40 @@ function stripGeometry(pts, h, bay, floors, pick) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+/* brick laid with pale horizontal coursing, which is what makes the strips read */
+function brickTex() {
+  if (TEX.brick) return TEX.brick;
+  const w = 128, h = 128;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#d8d8d8';
+  for (let i = 0; i < 16; i++) x.fillRect(0, i * 8, w, 2);
+  x.fillStyle = '#bdbdbd';
+  for (let i = 0; i < 16; i++) {
+    const off = (i % 2) ? 16 : 0;
+    for (let j = 0; j < 8; j++) x.fillRect(off + j * 32, i * 8, 2, 8);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  t.colorSpace = THREE.SRGBColorSpace;
+  TEX.brick = t;
+  return t;
+}
+
+function roofGeometryHole(pts, hole, y) {
+  const sh = new THREE.Shape(pts.map(q => new THREE.Vector2(q[0], q[1])));
+  const hp = new THREE.Path(hole.map(q => new THREE.Vector2(q[0], q[1])));
+  sh.holes.push(hp);
+  const g = new THREE.ShapeGeometry(sh);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, y, 0);
   g.computeVertexNormals();
   return g;
 }
@@ -663,31 +699,81 @@ function build(data, detail, ground) {
       extras.push({ mesh: brick, key: 'brick' });
       extras.push({ mesh: walls, key: 'white' });
 
-      /* the drum and its white cap at the west end */
-      let wx = Infinity, wxz = 0, wz = Infinity;
-      for (const q of b.pts) { if (q[0] < wx) { wx = q[0]; wxz = q[1]; } if (q[1] < wz) wz = q[1]; }
-      const west = b.pts.filter(q => q[0] < wx + 3.5);
-      const dz2 = west.length ? west.reduce((a2, q) => a2 + q[1], 0) / west.length : wxz;
-      const cxd = b.centroid[0], czd = b.centroid[1];
-      let ox = wx - cxd, oz = dz2 - czd;
-      const ol = Math.hypot(ox, oz) || 1;
-      ox /= ol; oz /= ol;
-      const dx0 = wx + ox * 4.2, dz0 = dz2 + oz * 4.2;
-      const drum = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, h + 1.6, 24, 1, true), mat.ablock['white:base']);
-      drum.position.set(dx0, (h + 1.6) / 2, dz0);
-      drum.userData.id = b.id;
-      drum.castShadow = true;
-      holder.add(drum);
-      extras.push({ mesh: drum, key: 'white' });
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(10.4, 10.4, 1.5, 24), mat.parapet);
-      cap.position.set(dx0, h + 1.9, dz0);
-      cap.userData.matKey = 'parapet';
-      holder.add(cap);
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(10.4, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat.parapet);
-      dome.position.set(dx0, h + 2.6, dz0);
-      dome.scale.y = 0.28;
-      dome.userData.matKey = 'parapet';
-      holder.add(dome);
+      /* the court between the two long wings: the footprint inset 13 m,
+         read against the oblique aerial and the satellite mosaic */
+      const COURT = [[-369.4,-176.1],[-366.2,-181.4],[-365.3,-178.4],[-360.5,-176.6],
+        [-351.2,-168.5],[-343.9,-161.5],[-313.3,-121.5],[-292.0,-147.4],[-304.7,-185.1],
+        [-313.3,-192.2],[-321.3,-188.8],[-337.8,-203.2],[-339.0,-208.2],[-333.2,-206.5]];
+      const courtWalls = new THREE.Mesh(skirtGeometry(COURT, 0, h), mat.ablock['white:base']);
+      courtWalls.userData.id = b.id;
+      holder.add(courtWalls);
+      extras.push({ mesh: courtWalls, key: 'white' });
+      const courtFloor = new THREE.Mesh(flatGeom(COURT, 0.06), mat.area);
+      courtFloor.userData.matKey = 'area';
+      holder.add(courtFloor);
+
+      /* front anchor: the wall nearest the court's west end, where the glazed
+         core runs full height and the helipad sits above it */
+      let FR = null;
+      for (let i = 0; i < b.pts.length; i++) {
+        const p0 = b.pts[i], p1 = b.pts[(i + 1) % b.pts.length];
+        const dx = p1[0] - p0[0], dz = p1[1] - p0[1];
+        const L2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((-338 - p0[0]) * dx + (-178 - p0[1]) * dz) / L2));
+        const qx = p0[0] + t * dx, qz = p0[1] + t * dz;
+        const d = Math.hypot(-338 - qx, -178 - qz);
+        if (!FR || d < FR.d) FR = { d, qx, qz, ang: Math.atan2(dx, dz) };
+      }
+      let fnx = Math.cos(FR.ang), fnz = -Math.sin(FR.ang);
+      if ((FR.qx + fnx * 2 - b.centroid[0]) ** 2 + (FR.qz + fnz * 2 - b.centroid[1]) ** 2
+        < (FR.qx - b.centroid[0]) ** 2 + (FR.qz - b.centroid[1]) ** 2) { fnx = -fnx; fnz = -fnz; }
+
+      /* the glazed core: a full-height glass slot in a white surround */
+      const surround = new THREE.Mesh(new THREE.BoxGeometry(13, h, 1.2), mat.ablock['white:base']);
+      surround.position.set(FR.qx + fnx * 0.5, h / 2, FR.qz + fnz * 0.5);
+      surround.rotation.y = FR.ang + Math.PI / 2;
+      surround.castShadow = true;
+      surround.userData.id = b.id;
+      holder.add(surround);
+      extras.push({ mesh: surround, key: 'white' });
+      const glassCore = new THREE.Mesh(new THREE.PlaneGeometry(8.6, h - 1.2), mat.facade['glazed:base']);
+      glassCore.position.set(FR.qx + fnx * 1.15, h / 2, FR.qz + fnz * 1.15);
+      glassCore.rotation.y = FR.ang + Math.PI / 2 + Math.PI;
+      holder.add(glassCore);
+
+      /* the helipad: a raised circular platform above the glazed core,
+         projecting past the wall line, brick clad at the rim, white curved
+         fascia above it, a flat landing surface on top */
+      const HX = FR.qx + fnx * 2.6, HZ = FR.qz + fnz * 2.6;
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 3.6, 44, 1, true), mat.ablock['brick:base']);
+      pad.position.set(HX, h + 0.4, HZ);
+      pad.userData.id = b.id;
+      pad.castShadow = true;
+      holder.add(pad);
+      extras.push({ mesh: pad, key: 'brick' });
+      const fascia = new THREE.Mesh(new THREE.CylinderGeometry(10.55, 10.55, 1.5, 44, 1, true), mat.parapet);
+      fascia.position.set(HX, h + 2.95, HZ);
+      fascia.userData.matKey = 'parapet';
+      holder.add(fascia);
+      const padDeck = new THREE.Mesh(new THREE.CylinderGeometry(10.55, 10.55, 0.45, 44), mat.roof);
+      padDeck.position.set(HX, h + 3.75, HZ);
+      padDeck.userData.matKey = 'roof';
+      holder.add(padDeck);
+
+      /* solar arrays, on the roof clear of the court */
+      const panelMat = new THREE.MeshLambertMaterial({ color: 0x2b3238 });
+      for (const [px, pz] of [[-330, -198], [-330, -190]]) {
+        const pn = new THREE.Mesh(new THREE.BoxGeometry(15, 0.3, 7.4), panelMat);
+        pn.position.set(px, h + 0.55, pz);
+        pn.castShadow = true;
+        holder.add(pn);
+      }
+      for (const [px, pz] of [[-296, -172], [-296, -160]]) {
+        const pn = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.3, 11), panelMat);
+        pn.position.set(px, h + 0.55, pz);
+        pn.castShadow = true;
+        holder.add(pn);
+      }
 
       /* balcony slabs and the low podium on the long elevation */
       let bi = 0, bl = 0;
@@ -723,7 +809,9 @@ function build(data, detail, ground) {
       holder.add(podRoof);
     }
 
-    const roof = new THREE.Mesh(roofGeometry(b.pts, h), mat.roof);
+    const roof = isA
+      ? new THREE.Mesh(roofGeometryHole(b.pts, [[-369.4,-176.1],[-366.2,-181.4],[-365.3,-178.4],[-360.5,-176.6],[-351.2,-168.5],[-343.9,-161.5],[-313.3,-121.5],[-292.0,-147.4],[-304.7,-185.1],[-313.3,-192.2],[-321.3,-188.8],[-337.8,-203.2],[-339.0,-208.2],[-333.2,-206.5]], h), mat.roof)
+      : new THREE.Mesh(roofGeometry(b.pts, h), mat.roof);
     roof.userData.matKey = 'roof';
     roof.receiveShadow = true;
     holder.add(roof);

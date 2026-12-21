@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Block — elevation study</title>
+<meta name="description" content="Men's Hostel A Block on its own, built from the map footprint and the owner's floor count, with his photographs set against a render from the same angle.">
+<meta name="theme-color" content="#f4f3f0">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<style>
+  @font-face { font-family: 'Inter'; src: url('./fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: 'Plex Mono'; src: url('./fonts/plexmono-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+  @font-face { font-family: 'Plex Mono'; src: url('./fonts/plexmono-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+  :root {
+    --paper: #f4f3f0;
+    --ink: #111213;
+    --rule: #c9c7c1;
+    --mute: #6d6b66;
+    --mono: "Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+
+  header.top {
+    display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+    padding: 18px 22px 14px; border-bottom: 1px solid var(--rule);
+  }
+  .mark { font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
+  .sub { font-size: 20px; letter-spacing: -.01em; }
+  .top .meta { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--mute); display: flex; gap: 14px; flex-wrap: wrap; }
+
+  .stagewrap { position: relative; height: 62vh; min-height: 380px; border-bottom: 1px solid var(--rule); }
+  #c { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  .hud {
+    position: absolute; left: 18px; bottom: 16px; right: 18px;
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    pointer-events: none;
+  }
+  .hud button {
+    pointer-events: auto;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .04em;
+    background: rgba(244,243,240,.86); color: var(--ink);
+    border: 1px solid var(--rule); padding: 6px 9px; cursor: pointer;
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  }
+  .hud button:hover { background: #fff; }
+  .hud button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .hud .sep { flex: 1 1 8px; }
+  .tip {
+    position: absolute; right: 18px; top: 14px;
+    font-family: var(--mono); font-size: 10.5px; color: var(--mute); letter-spacing: .04em;
+  }
+
+  .pairs { padding: 26px 22px 8px; display: grid; gap: 34px; }
+  .pair { display: grid; gap: 10px; }
+  .pair-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .pair-head .n { font-family: var(--mono); font-size: 11px; color: var(--mute); }
+  .pair-head .lbl { font-size: 15px; }
+  .pair-head .quote { font-family: var(--mono); font-size: 11px; color: var(--mute); }
+  .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  .pane { border: 1px solid var(--rule); background: #fff; }
+  .pane img { display: block; width: 100%; height: auto; }
+  .pane .cap {
+    font-family: var(--mono); font-size: 10.5px; color: var(--mute);
+    padding: 7px 9px; border-top: 1px solid var(--rule); letter-spacing: .04em;
+  }
+  .note { font-size: 13.5px; line-height: 1.55; color: #2a2b2d; max-width: 74ch; }
+  .note b { font-weight: 600; }
+
+  footer {
+    border-top: 1px solid var(--rule); margin-top: 26px; padding: 16px 22px 40px;
+    font-family: var(--mono); font-size: 11px; color: var(--mute); line-height: 1.7;
+  }
+  footer a { color: var(--ink); }
+  @media (max-width: 760px) {
+    .panes { grid-template-columns: 1fr; }
+    .stagewrap { height: 54vh; }
+    .top .meta { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="mark">A Block</div>
+  <div class="sub">Elevation study</div>
+  <div class="meta">
+    <span>17 floors, his count</span>
+    <span>54.4 m</span>
+    <span>OSM way 304851801</span>
+    <span>alone in the scene</span>
+  </div>
+</header>
+
+<div class="stagewrap">
+  <canvas id="c"></canvas>
+  <div class="tip">drag to orbit · scroll to zoom</div>
+  <div class="hud" id="hud"></div>
+</div>
+
+<main class="pairs" id="pairs"></main>
+
+<footer>
+  <div>Footprint: OpenStreetMap way 304851801. Height: his floor count, 17 × 3.2 m. OpenStreetMap tags 15 floors; his count is used and the conflict is recorded.</div>
+  <div>Photographs are his, reproduced at the elevation they were taken from. Each render is this model from the same angle, same lens.</div>
+  <div><a href="./index.html">← the whole campus</a></div>
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js';
+
+/* ---------------------------------------------------------------- data */
+
+const PTS = [
+  [-378.66,-185.23],[-378.90,-178.53],[-375.12,-169.85],[-368.13,-166.10],
+  [-359.98,-158.87],[-353.57,-152.80],[-314.85,-108.55],[-279.39,-144.03],
+  [-293.02,-190.70],[-308.10,-204.12],[-316.50,-200.91],[-328.24,-212.07],
+  [-334.65,-220.46],[-341.34,-216.69]
+];
+const H = 54.4;
+const FLOORS = 17;
+const FLOOR_M = 3.2;
+/* the court between the two long wings: the footprint inset 13 m, read
+   against the oblique aerial and the satellite mosaic */
+const COURT = [[-369.4,-176.1],[-366.2,-181.4],[-365.3,-178.4],[-360.5,-176.6],
+  [-351.2,-168.5],[-343.9,-161.5],[-313.3,-121.5],[-292.0,-147.4],[-304.7,-185.1],
+  [-313.3,-192.2],[-321.3,-188.8],[-337.8,-203.2],[-339.0,-208.2],[-333.2,-206.5]];
+/* the drum at the court's west end, above the glazed core */
+const DRUM = { x: -338, z: -178, r: 10 };
+
+const CENTRE = new THREE.Vector3(-337.9, 0, -179.2);
+
+/* each frame: the owner's label, the angle it was taken from, and how the
+   photograph is laid on the wall it was taken from */
+const SHOTS = [
+  { file: './ablock/f1.jpg', label: 'confirmed this photograph is A block',
+    quote: 'the wide frame: drum at the top left, the glazed slot under it, the podium along the base',
+    az: 200, el: 7, d: 170, fov: 40, wall: { az: 200, w: 120 } },
+  { file: './ablock/f6.jpg', label: 'front A block',
+    quote: 'the glazed core full height in a white surround, the white box a third up, steps at the base',
+    az: 196, el: 5, d: 132, fov: 46, wall: { az: 196, w: 100 } },
+  { file: './ablock/f2.jpg', label: 'the face round the corner from the Commons frame',
+    quote: 'from the road: drum at the far left, the mass stepping down at the far end',
+    az: 186, el: 6, d: 178, fov: 38, wall: { az: 186, w: 130 } },
+  { file: './ablock/f3.jpg', label: 'right-front side',
+    quote: 'the drum on the corner, showing from two faces',
+    az: 214, el: 10, d: 120, fov: 44, wall: { az: 214, w: 96 } },
+  { file: './ablock/f4.jpg', label: 'right front side',
+    quote: 'the A-BLOCK sign plate on the podium',
+    az: 224, el: 27, d: 74, fov: 52, wall: { az: 224, w: 74 } },
+  { file: './ablock/f5.jpg', label: 'left side',
+    quote: 'the drum at the right, projecting at roof level, set back from the leading edge',
+    az: 20, el: 17, d: 112, fov: 46, wall: { az: 20, w: 96 } },
+  { file: './ablock/f7.jpg', label: 'the NW elevation, third angle',
+    quote: 'low and close: the drum with its curved white fascia above the glazed core',
+    az: 300, el: 4, d: 88, fov: 50, wall: { az: 300, w: 78 } }
+];
+
+/* ------------------------------------------------------------- renderer */
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf4f3f0);
+scene.fog = new THREE.Fog(0xf4f3f0, 520, 1100);
+
+const camera = new THREE.PerspectiveCamera(40, 1, 1, 3000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.075;
+controls.minDistance = 45;
+controls.maxDistance = 480;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.target.copy(new THREE.Vector3(CENTRE.x, H * 0.42, CENTRE.z));
+
+/* light: a neutral studio sky and a sun from the south-east, the side his
+   photographs are taken from, so the elevations read the same way */
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9d9a92, 0.85));
+const sun = new THREE.DirectionalLight(0xfff6e8, 1.35);
+sun.position.set(CENTRE.x + 150, 190, CENTRE.z + 210);
+sun.target.position.copy(CENTRE);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+const sc = sun.shadow.camera;
+sc.left = -130; sc.right = 130; sc.top = 130; sc.bottom = -130; sc.near = 20; sc.far = 620;
+scene.add(sun, sun.target);
+
+/* ------------------------------------------------------------ textures */
+
+const TEX = {};
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/* brick laid with pale horizontal coursing: the read that makes a strip
+   look like brick rather than a painted band */
+const brickTex = () => TEX.brick || (TEX.brick = canvasTex(128, 128, (x, w, h) => {
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#d9d6d0';
+  for (let i = 0; i < 16; i++) x.fillRect(0, i * 8, w, 2);
+  x.fillStyle = '#bfbcb6';
+  for (let i = 0; i < 16; i++) {
+    const off = (i % 2) ? 16 : 0;
+    for (let j = 0; j < 8; j++) x.fillRect(off + j * 32, i * 8, 2, 8);
+  }
+}));
+
+/* white strip: punched windows, two bays wide by one floor tall */
+const whiteTex = () => TEX.white || (TEX.white = canvasTex(256, 128, (x, w, h) => {
+  const ink = '#2e2e2e';
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+  for (let b = 0; b < 2; b++) {
+    for (let j = 0; j < 3; j++) {
+      x.fillStyle = ink;
+      x.fillRect(14 + b * 128 + j * 38, h * 0.24, 24, h * 0.42);
+      x.fillStyle = '#a8a8a8';
+      x.fillRect(14 + b * 128 + j * 38, h * 0.24, 24, 3);
+    }
+  }
+  x.fillStyle = '#d8d8d8'; x.fillRect(0, h * 0.78, w, 3);
+}));
+
+const MAT = {
+  brick: new THREE.MeshLambertMaterial({ map: brickTex(), color: 0x9a4a38, side: THREE.DoubleSide }),
+  white: new THREE.MeshLambertMaterial({ map: whiteTex(), color: 0xe9e5db, side: THREE.DoubleSide }),
+  roof: new THREE.MeshLambertMaterial({ color: 0x8b8880, side: THREE.DoubleSide }),
+  parapet: new THREE.MeshLambertMaterial({ color: 0xd8d4cb, side: THREE.DoubleSide }),
+  glass: new THREE.MeshLambertMaterial({ color: 0x2f3a42 }),
+  panel: new THREE.MeshLambertMaterial({ color: 0x2b3238 }),
+  ground: new THREE.MeshLambertMaterial({ color: 0xe6e4df }),
+  court: new THREE.MeshLambertMaterial({ color: 0xcfcbc2, side: THREE.DoubleSide })
+};
+
+/* ------------------------------------------------------------ geometry */
+
+const signedArea = pts => pts.reduce((s, p, i) => {
+  const q = pts[(i + 1) % pts.length];
+  return s + (p[0] * q[1] - q[0] * p[1]);
+}, 0) / 2;
+
+function toShape(pts) {
+  const ordered = signedArea(pts) < 0 ? pts.slice().reverse() : pts;
+  const s = new THREE.Shape();
+  s.moveTo(ordered[0][0], ordered[0][1]);
+  for (let i = 1; i < ordered.length; i++) s.lineTo(ordered[i][0], ordered[i][1]);
+  s.closePath();
+  return s;
+}
+
+function flatGeom(pts, y) {
+  const g = new THREE.ShapeGeometry(toShape(pts), 1);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, y, 0);
+  g.computeVertexNormals();
+  return g;
+}
+
+function roofGeomHole(pts, hole, y) {
+  const sh = toShape(pts);
+  const hp = new THREE.Path(hole.map(q => new THREE.Vector2(q[0], q[1])));
+  sh.holes.push(hp);
+  const g = new THREE.ShapeGeometry(sh);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, y, 0);
+  g.computeVertexNormals();
+  return g;
+}
+
+function skirtGeom(loop, y0, y1) {
+  const pos = [];
+  const n = loop.length;
+  for (let i = 0; i < n; i++) {
+    const a = loop[i], b = loop[(i + 1) % n];
+    pos.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1]);
+    pos.push(a[0], y0, a[1], b[0], y1, b[1], a[0], y1, a[1]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function offsetPts(pts, cx, cz, d) {
+  return pts.map((p, i) => {
+    const a = pts[(i - 1 + pts.length) % pts.length], b = pts[(i + 1) % pts.length];
+    let nx = -(b[1] - a[1]), nz = b[0] - a[0];
+    const L = Math.hypot(nx, nz) || 1;
+    nx /= L; nz /= L;
+    if ((p[0] + nx * 1 - cx) ** 2 + (p[1] + nz * 1 - cz) ** 2 < (p[0] - cx) ** 2 + (p[1] - cz) ** 2) { nx = -nx; nz = -nz; }
+    return [p[0] + nx * d, p[1] + nz * d];
+  });
+}
+
+function ringGeom(outer, inner, y) {
+  const pos = [];
+  const n = outer.length;
+  for (let i = 0; i < n; i++) {
+    const a = outer[i], b = outer[(i + 1) % n], c = inner[i], d = inner[(i + 1) % n];
+    pos.push(a[0], y, a[1], b[0], y, b[1], d[0], y, d[1]);
+    pos.push(a[0], y, a[1], d[0], y, d[1], c[0], y, c[1]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/* vertical strips: brick dominant, a white strip every fourth, with UVs in
+   floor and bay units so the window rows follow his floor count */
+function stripGeom(pts, h, bay, floors, pick) {
+  const pos = [], uv = [];
+  const n = pts.length;
+  const strip = 7.5;
+  const pattern = [0, 1, 1, 2];
+  let run = 0;
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 0.8) continue;
+    const segs = Math.max(1, Math.round(len / strip));
+    for (let k = 0; k < segs; k++) {
+      const t0 = k / segs, t1 = (k + 1) / segs;
+      const p0 = [a[0] + dx * t0, a[1] + dz * t0];
+      const p1 = [a[0] + dx * t1, a[1] + dz * t1];
+      const segLen = len / segs;
+      const idx = (k + Math.round(run / strip) + 4000) % 4;
+      const key = pattern[idx] === 2 ? 'white' : 'brick';
+      if (key !== pick) continue;
+      const u0 = 0, u1 = segLen / (key === 'white' ? 7.5 : bay);
+      pos.push(p0[0], 0, p0[1], p1[0], 0, p1[1], p1[0], h, p1[1]);
+      uv.push(u0, 0, u1, 0, u1, floors);
+      pos.push(p0[0], 0, p0[1], p1[0], h, p1[1], p0[0], h, p0[1]);
+      uv.push(u0, 0, u1, floors, u0, floors);
+    }
+    run += len;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+/* --------------------------------------------------------------- build */
+
+const building = new THREE.Group();
+scene.add(building);
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(420, 64), MAT.ground);
+ground.rotation.x = -Math.PI / 2;
+ground.position.set(CENTRE.x, -0.35, CENTRE.z);
+ground.receiveShadow = true;
+scene.add(ground);
+
+const grid = new THREE.PolarGridHelper(400, 12, 10, 96, 0xbdbab2, 0xbdbab2);
+grid.position.set(CENTRE.x, -0.3, CENTRE.z);
+grid.material.opacity = 0.5;
+grid.material.transparent = true;
+scene.add(grid);
+
+/* walls: brick strips and white strips, same footprint */
+const brick = new THREE.Mesh(stripGeom(PTS, H, 3.6, FLOORS, 'brick'), MAT.brick);
+const white = new THREE.Mesh(stripGeom(PTS, H, 3.6, FLOORS, 'white'), MAT.white);
+for (const m of [brick, white]) { m.castShadow = true; m.receiveShadow = true; building.add(m); }
+
+/* the court, open to the sky */
+const courtWalls = new THREE.Mesh(skirtGeom(COURT, 0, H), MAT.white);
+courtWalls.receiveShadow = true;
+building.add(courtWalls);
+const courtFloor = new THREE.Mesh(flatGeom(COURT, 0.05), MAT.court);
+courtFloor.receiveShadow = true;
+building.add(courtFloor);
+
+/* roof with the court cut out */
+const roof = new THREE.Mesh(roofGeomHole(PTS, COURT, H), MAT.roof);
+roof.receiveShadow = true;
+building.add(roof);
+
+/* parapet upstand and coping */
+const out = offsetPts(PTS, CENTRE.x, CENTRE.z, 0.22);
+building.add(new THREE.Mesh(skirtGeom(out, H - 0.05, H + 0.9), MAT.parapet));
+building.add(new THREE.Mesh(ringGeom(out, PTS, H + 0.9), MAT.parapet));
+
+/* the front anchor: the wall nearest the court's west end, where the glazed
+   core runs full height and the helipad sits above it */
+const FRONT = (() => {
+  let best = null;
+  const px0 = -338, pz0 = -178;
+  for (let i = 0; i < PTS.length; i++) {
+    const a = PTS[i], b = PTS[(i + 1) % PTS.length];
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const L2 = dx * dx + dz * dz;
+    const t = Math.max(0, Math.min(1, ((px0 - a[0]) * dx + (pz0 - a[1]) * dz) / L2));
+    const px = a[0] + t * dx, pz = a[1] + t * dz;
+    const d = Math.hypot(px0 - px, pz0 - pz);
+    if (!best || d < best.d) best = { d, px, pz, ang: Math.atan2(dx, dz) };
+  }
+  let nx = Math.cos(best.ang), nz = -Math.sin(best.ang);
+  if ((best.px + nx * 2 - CENTRE.x) ** 2 + (best.pz + nz * 2 - CENTRE.z) ** 2 < (best.px - CENTRE.x) ** 2 + (best.pz - CENTRE.z) ** 2) { nx = -nx; nz = -nz; }
+  return { ...best, nx, nz };
+})();
+
+/* the glazed core: a full-height glass slot in a white surround, on the wall
+   the helipad sits above, as in his front frames */
+{
+  const surround = new THREE.Mesh(new THREE.BoxGeometry(13, H, 1.2), MAT.white);
+  surround.position.set(FRONT.px + FRONT.nx * 0.5, H / 2, FRONT.pz + FRONT.nz * 0.5);
+  surround.rotation.y = FRONT.ang + Math.PI / 2;
+  surround.castShadow = true;
+  building.add(surround);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(8.6, H - 1.2), MAT.glass);
+  glass.position.set(FRONT.px + FRONT.nx * 1.15, H / 2, FRONT.pz + FRONT.nz * 1.15);
+  glass.rotation.y = FRONT.ang + Math.PI / 2 + Math.PI;
+  building.add(glass);
+}
+
+/* the helipad: a raised circular platform on the roof above the glazed core,
+   projecting past the wall line, brick clad at the rim with the white curved
+   fascia above it and a flat landing surface on top */
+const HELI = { x: FRONT.px + FRONT.nx * 2.6, z: FRONT.pz + FRONT.nz * 2.6, r: 10 };
+{
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(HELI.r, HELI.r, 3.6, 44, 1, true), MAT.brick);
+  pad.position.set(HELI.x, H + 0.4, HELI.z);
+  pad.castShadow = true;
+  building.add(pad);
+
+  const fascia = new THREE.Mesh(new THREE.CylinderGeometry(HELI.r + 0.55, HELI.r + 0.55, 1.5, 44, 1, true), MAT.parapet);
+  fascia.position.set(HELI.x, H + 2.95, HELI.z);
+  fascia.castShadow = true;
+  building.add(fascia);
+
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(HELI.r + 0.55, HELI.r + 0.55, 0.45, 44), MAT.roof);
+  deck.position.set(HELI.x, H + 3.75, HELI.z);
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  building.add(deck);
+
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(HELI.r + 0.4, 0.16, 8, 44), MAT.parapet);
+  ring.position.set(HELI.x, H + 4.05, HELI.z);
+  ring.rotation.x = Math.PI / 2;
+  building.add(ring);
+}
+
+/* solar arrays, on the roof clear of the court */
+for (const [x, z] of [[-330, -198], [-330, -190]]) {
+  const p = new THREE.Mesh(new THREE.BoxGeometry(15, 0.3, 7.4), MAT.panel);
+  p.position.set(x, H + 0.55, z);
+  p.castShadow = true;
+  building.add(p);
+}
+for (const [x, z] of [[-296, -172], [-296, -160]]) {
+  const p = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.3, 11), MAT.panel);
+  p.position.set(x, H + 0.55, z);
+  p.castShadow = true;
+  building.add(p);
+}
+
+/* the long south-east elevation: balcony slabs and the single storey podium */
+let bi = 0, bl = 0;
+for (let i = 0; i < PTS.length; i++) {
+  const a = PTS[i], b = PTS[(i + 1) % PTS.length];
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (L > bl) { bl = L; bi = i; }
+}
+const A2 = PTS[bi], B2 = PTS[(bi + 1) % PTS.length];
+const MX = (A2[0] + B2[0]) / 2, MZ = (A2[1] + B2[1]) / 2;
+let NX = -(B2[1] - A2[1]), NZ = B2[0] - A2[0];
+const NL = Math.hypot(NX, NZ) || 1; NX /= NL; NZ /= NL;
+if ((MX + NX * 3 - CENTRE.x) ** 2 + (MZ + NZ * 3 - CENTRE.z) ** 2 < (MX - CENTRE.x) ** 2 + (MZ - CENTRE.z) ** 2) { NX = -NX; NZ = -NZ; }
+const ANG = Math.atan2(NX, NZ);
+
+for (let f = 1; f < FLOORS; f++) {
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(13, 0.28, 2.2), MAT.parapet);
+  slab.position.set(MX + NX * 1.1, f * FLOOR_M, MZ + NZ * 1.1);
+  slab.rotation.y = ANG;
+  slab.castShadow = true;
+  building.add(slab);
+}
+
+const podium = new THREE.Mesh(new THREE.BoxGeometry(Math.min(56, bl * 0.8), 4.4, 9), MAT.brick);
+podium.position.set(MX + NX * 5.4, 2.2, MZ + NZ * 5.4);
+podium.rotation.y = ANG;
+podium.castShadow = true;
+podium.receiveShadow = true;
+building.add(podium);
+const podiumTop = new THREE.Mesh(new THREE.BoxGeometry(Math.min(56, bl * 0.8) + 1.2, 0.35, 10), MAT.parapet);
+podiumTop.position.set(MX + NX * 5.4, 4.55, MZ + NZ * 5.4);
+podiumTop.rotation.y = ANG;
+building.add(podiumTop);
+
+/* ---------------------------------------------------- photograph planes */
+
+const overlays = new THREE.Group();
+overlays.visible = false;
+scene.add(overlays);
+
+function wallDistance(az) {
+  const a = az * Math.PI / 180;
+  const dx = Math.sin(a), dz = -Math.cos(a);
+  let max = 0;
+  for (const p of PTS) {
+    const v = (p[0] - CENTRE.x) * dx + (p[1] - CENTRE.z) * dz;
+    if (v > max) max = v;
+  }
+  return max;
+}
+
+const loader = new THREE.TextureLoader();
+for (const s of SHOTS) {
+  const img = new Image();
+  img.src = s.file;
+  img.onload = () => {
+    const aspect = img.naturalWidth / img.naturalHeight;
+    const w = s.wall.w;
+    const h = w / aspect;
+    const a = s.wall.az * Math.PI / 180;
+    const dist = wallDistance(s.wall.az) + 1.2;
+    const tex = loader.load(s.file);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const plane = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.94 })
+    );
+    plane.position.set(
+      CENTRE.x + Math.sin(a) * dist,
+      h / 2,
+      CENTRE.z - Math.cos(a) * dist
+    );
+    plane.rotation.y = a + Math.PI;
+    plane.userData.shot = s;
+    overlays.add(plane);
+  };
+}
+
+/* ------------------------------------------------------------ camera ops */
+
+const HOME = { az: 148, el: 14, d: 190, fov: 40 };
+
+function place(az, el, d, fov) {
+  const a = az * Math.PI / 180, e = el * Math.PI / 180;
+  const t = controls.target;
+  camera.position.set(
+    t.x + d * Math.cos(e) * Math.sin(a),
+    t.y + d * Math.sin(e),
+    t.z - d * Math.cos(e) * Math.cos(a)
+  );
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+
+let fly = null;
+function flyTo(az, el, d, fov) {
+  const t = controls.target.clone();
+  const a = az * Math.PI / 180, e = el * Math.PI / 180;
+  const to = new THREE.Vector3(
+    t.x + d * Math.cos(e) * Math.sin(a),
+    t.y + d * Math.sin(e),
+    t.z - d * Math.cos(e) * Math.cos(a)
+  );
+  fly = { from: camera.position.clone(), to, fov0: camera.fov, fov1: fov, t0: performance.now(), dur: 620 };
+}
+
+/* --------------------------------------------------------------- hud */
+
+const hud = document.getElementById('hud');
+const buttons = [];
+SHOTS.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.textContent = (i + 1) + ' · ' + s.label;
+  b.onclick = () => { flyTo(s.az, s.el, s.d, s.fov); };
+  hud.appendChild(b);
+});
+const sep = document.createElement('div');
+sep.className = 'sep';
+hud.appendChild(sep);
+
+const ovBtn = document.createElement('button');
+ovBtn.textContent = 'Photographs on the walls';
+ovBtn.setAttribute('aria-pressed', 'false');
+ovBtn.onclick = () => {
+  overlays.visible = !overlays.visible;
+  ovBtn.setAttribute('aria-pressed', String(overlays.visible));
+};
+hud.appendChild(ovBtn);
+
+const resetBtn = document.createElement('button');
+resetBtn.textContent = 'Reset';
+resetBtn.onclick = () => flyTo(HOME.az, HOME.el, HOME.d, HOME.fov);
+hud.appendChild(resetBtn);
+
+/* --------------------------------------------------------- comparisons */
+
+/* one render per photograph, from that photograph's angle and lens, at the
+   photograph's own aspect so the two panes are directly comparable */
+let shotRenderer = null;
+function shoot(s, targetW) {
+  const img = new Image();
+  img.src = s.file;
+  return new Promise(res => {
+    img.onload = () => {
+      const aspect = img.naturalWidth / img.naturalHeight;
+      const w = targetW, h = Math.round(targetW / aspect);
+      if (!shotRenderer) {
+        shotRenderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+        shotRenderer.setPixelRatio(1);
+      }
+      shotRenderer.setSize(w, h, false);
+      shotRenderer.setClearColor(0xf4f3f0, 1);
+      const cam = new THREE.PerspectiveCamera(s.fov, aspect, 1, 3000);
+      const t = new THREE.Vector3(CENTRE.x, H * 0.46, CENTRE.z);
+      const a = s.az * Math.PI / 180, e = s.el * Math.PI / 180;
+      /* frame the whole building: same angle, same lens, the full mass in shot */
+      const vf = s.fov * Math.PI / 180;
+      const hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
+      const dist = Math.max(36 / Math.tan(vf / 2), 62 / Math.tan(hf / 2)) * 1.06 + 16;
+      cam.position.set(
+        t.x + dist * Math.cos(e) * Math.sin(a),
+        t.y + dist * Math.sin(e),
+        t.z - dist * Math.cos(e) * Math.cos(a)
+      );
+      cam.lookAt(t);
+      cam.updateProjectionMatrix();
+      shotRenderer.render(scene, cam);
+      res(shotRenderer.domElement.toDataURL('image/jpeg', 0.82));
+    };
+  });
+}
+
+const pairs = document.getElementById('pairs');
+for (const s of SHOTS) {
+  const art = document.createElement('article');
+  art.className = 'pair';
+  art.innerHTML = `
+    <div class="pair-head">
+      <span class="n">${String(SHOTS.indexOf(s) + 1).padStart(2, '0')}</span>
+      <span class="lbl">${s.label}</span>
+      <span class="quote">${s.quote}</span>
+    </div>
+    <div class="panes">
+      <div class="pane">
+        <img src="${s.file}" alt="His photograph, ${s.label}">
+        <div class="cap">his frame</div>
+      </div>
+      <div class="pane">
+        <img data-model alt="The model from the same angle">
+        <div class="cap">this model, same angle, same lens</div>
+      </div>
+    </div>`;
+  pairs.appendChild(art);
+}
+
+/* ------------------------------------------------------------ run loop */
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+place(HOME.az, HOME.el, HOME.d, HOME.fov);
+resize();
+
+const clock = new THREE.Clock();
+function tick() {
+  const dt = clock.getDelta();
+  if (fly) {
+    const k = Math.min(1, (performance.now() - fly.t0) / fly.dur);
+    const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    camera.position.lerpVectors(fly.from, fly.to, e);
+    camera.fov = fly.fov0 + (fly.fov1 - fly.fov0) * e;
+    camera.updateProjectionMatrix();
+    if (k >= 1) fly = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+
+/* render the comparison panes once the textures are up */
+requestAnimationFrame(() => setTimeout(async () => {
+  const width = Math.min(560, Math.round(pairs.clientWidth * 0.46)) || 480;
+  for (const s of SHOTS) {
+    const url = await shoot(s, width);
+    const img = pairs.querySelectorAll('[data-model]')[SHOTS.indexOf(s)];
+    if (img) img.src = url;
+  }
+}, 300));
+</script>
+</body>
+</html>
