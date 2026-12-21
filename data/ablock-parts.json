@@ -1,0 +1,60 @@
+{
+  "block": "Men Hostel A Block",
+  "osmId": "304851801",
+  "ownerFloorCount": 17,
+  "height": 54.4,
+  "heightSource": "owner floor count x 3.2 m; ground floor is taller than the floors above, so the residential storey is less than 3.2 m and the total is held at 54.4 m until a frame says otherwise",
+  "status": "specified by the owner, rebuild as parts in progress, not ready to show",
+  "specification": {
+    "source": "owner, via parent, 06:57",
+    "words": "the right and left sides of A block are identical, mirrored, theres a whole in the middle, its like a donut, front side has a helipad on terrace and this box type thing you can see on first few floors extended white color with blue windows, entrance has big stairs under this box and ground floor is taller, i want depth till windows, from the images make 3d parts of the A block",
+    "read": [
+      "two long elevations, identical and mirrored: one side does what the other does in reverse",
+      "the middle is a hole clean through the building, a donut; from the front it reads solid across the full width",
+      "the hole is not a court open at one end; the deep court pushed back 16 m is wrong and is to be removed",
+      "helipad on the terrace, front side",
+      "a white box standing out from the facade with blue windows, on the first few floors only, not full height",
+      "the big entrance stair runs underneath that box",
+      "ground floor taller than the residential floors above it",
+      "windows recessed with real depth: the reveal is the thing being asked for",
+      "build as parts, one piece per element, so each can be measured, moved and checked against the frames"
+    ]
+  },
+  "parts": [
+    { "part": "north long elevation", "measured": false, "note": "mirror of the south elevation" },
+    { "part": "south long elevation", "measured": false, "note": "mirror of the north elevation" },
+    { "part": "donut hole through the middle", "measured": false, "note": "plan size not yet traced; front reads solid across the full width" },
+    { "part": "front end wall", "measured": false, "note": "carries the helipad and the white box" },
+    { "part": "helipad on the terrace, front", "measured": true, "note": "raised circular platform projecting past the wall line, brick rim, white curved fascia, flat deck; position and radius from the oblique aerial, radius 10 m" },
+    { "part": "white box with blue windows, first few floors", "measured": false, "note": "projects from the facade; floor range and projection not yet measured" },
+    { "part": "entrance stair under the box", "measured": false, "note": "width, riser count and depth not yet measured" },
+    { "part": "ground floor", "measured": false, "note": "taller than the residential floors; height not yet measured" },
+    { "part": "brick piers and white window bands", "measured": false, "note": "widths not yet traced" },
+    { "part": "glazed slot between white piers", "measured": false, "note": "width and depth not yet traced" },
+    { "part": "recessed window reveals", "measured": false, "note": "reveal depth not yet measured; this is what makes the windows read" },
+    { "part": "stepped parapet", "measured": false, "note": "steps rather than running flat" },
+    { "part": "A-BLOCK sign plate on the podium", "measured": true, "note": "present on the podium face in the right front side frame" }
+  ],
+  "scaleMethod": "storey pitch in pixels from the front frame, scaled by the owner's floor count; band, pier, bay and slot widths then read as ratios of that pitch",
+  "unmeasured": [
+    "storey height and ground floor height",
+    "brick pier and white band widths",
+    "glazed slot width and reveal depth",
+    "white box width, floor range and projection",
+    "stair width, riser count and depth",
+    "donut hole plan size"
+  ],
+  "frames": {
+    "front": "/downloads/image-a1823db6.jpg",
+    "commons": "/downloads/commons-boys-hostel-chennai-478011bb.jpg",
+    "rightFrontSide": "/downloads/image-0a232dae.jpg",
+    "rightFrontSideSign": "/downloads/image-77db28d3.jpg",
+    "leftSide": "/downloads/image-8564b4c7.jpg",
+    "nwElevation": "/downloads/a-block-exterior-video-2m36-4d9782da.jpg",
+    "obliqueAerial": "/downloads/a-block-oblique-aerial-1099a402.jpg"
+  },
+  "cautions": [
+    "photo-08.png from the VIT photo set is C block, not A block; B block appears in it as background only",
+    "the oblique aerial is for massing and roof equipment only; its camera azimuth is unmeasured and its detail is soft"
+  ]
+}
