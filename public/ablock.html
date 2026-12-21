@@ -217,8 +217,9 @@ function canvasTex(w, h, draw) {
   return t;
 }
 
-/* brick laid with pale horizontal coursing: the read that makes a strip
-   look like brick rather than a painted band */
+/* brick laid with pale horizontal coursing, one window per bay per floor with
+   a white frame that stands proud: in his frames the windows sit in the brick
+   as well as in the white bands, and the frame is what gives them depth */
 const brickTex = () => TEX.brick || (TEX.brick = canvasTex(128, 128, (x, w, h) => {
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
   x.fillStyle = '#d9d6d0';
@@ -228,21 +229,22 @@ const brickTex = () => TEX.brick || (TEX.brick = canvasTex(128, 128, (x, w, h) =
     const off = (i % 2) ? 16 : 0;
     for (let j = 0; j < 8; j++) x.fillRect(off + j * 32, i * 8, 2, 8);
   }
+  /* the window, with its white frame standing proud of the brick */
+  x.fillStyle = '#f6f3ec'; x.fillRect(34, 30, 60, 74);
+  x.fillStyle = '#b9b4aa'; x.fillRect(38, 34, 52, 66);
+  x.fillStyle = '#333c44'; x.fillRect(40, 36, 48, 62);
+  x.fillStyle = '#5c6a74'; x.fillRect(63, 36, 2, 62);
+  x.fillStyle = '#e8e4da'; x.fillRect(33, 102, 62, 5);
 }));
 
-/* the white band: two tall windows per bay per floor, white frames, dark glass.
-   In his frames the windows live in the white bands; the brick is the pier. */
+/* the white band: one window per band, the same frame, on plain render */
 const whiteTex = () => TEX.white || (TEX.white = canvasTex(128, 128, (x, w, h) => {
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
-  for (let b = 0; b < 2; b++) {
-    const wx = 10 + b * 64, wy = h * 0.18, ww = 44, wh = h * 0.56;
-    x.fillStyle = '#f2efe8'; x.fillRect(wx - 5, wy - 5, ww + 10, wh + 10); /* frame */
-    x.fillStyle = '#8e8a82'; x.fillRect(wx - 2, wy - 2, ww + 4, wh + 4);   /* reveal */
-    x.fillStyle = '#2b333a'; x.fillRect(wx, wy, ww, wh);                    /* glass */
-    x.fillStyle = '#1b2126'; x.fillRect(wx, wy, ww, 3);                     /* shadow under the head */
-    x.fillStyle = '#5a6a74'; x.fillRect(wx + ww / 2 - 1, wy, 2, wh);        /* mullion */
-    x.fillStyle = '#d8d4cc'; x.fillRect(wx - 5, wy + wh + 4, ww + 10, 4);   /* sill */
-  }
+  x.fillStyle = '#f6f3ec'; x.fillRect(34, 30, 60, 74);
+  x.fillStyle = '#b9b4aa'; x.fillRect(38, 34, 52, 66);
+  x.fillStyle = '#333c44'; x.fillRect(40, 36, 48, 62);
+  x.fillStyle = '#5c6a74'; x.fillRect(63, 36, 2, 62);
+  x.fillStyle = '#e8e4da'; x.fillRect(33, 102, 62, 5);
 }));
 
 const MAT = {
