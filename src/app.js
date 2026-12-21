@@ -28,6 +28,7 @@ const PALETTE = {
     bldgEdge: 0xffffff, bldgEdgeA: 0.40, bldgEdgeSel: 1.0,
     floor: 0xffffff, floorA: 0.16,
     trunk: 0x2b2f34, canopy: 0x4a5158, paved: 0x585d64,
+    brick: 0x6e737a, ablockWhite: 0x9ba1a8,
     ambient: 0xffffff, ambientI: 0.50, sunI: 1.55, sunColor: 0xffffff
   },
   colour: {
@@ -42,6 +43,7 @@ const PALETTE = {
     bldgEdge: 0x2c2a26, bldgEdgeA: 0.28, bldgEdgeSel: 1.0,
     floor: 0x2c2a26, floorA: 0.10,
     trunk: 0x5a4630, canopy: 0x3f6b34, paved: 0xd2c9b4,
+    brick: 0x9a4a38, ablockWhite: 0xe9e5db,
     ambient: 0xfff3e0, ambientI: 0.80, sunI: 1.45, sunColor: 0xfff6e8
   }
 };
@@ -314,6 +316,17 @@ function makeMaterials() {
     });
   }
 
+  mat.ablock = {};
+  for (const k of ['brick', 'white']) {
+    const base = k === 'brick' ? p.brick : p.ablockWhite;
+    for (const [v, em] of [['base', 0], ['hover', 0.10], ['sel', 0.20]]) {
+      mat.ablock[k + ':' + v] = new THREE.MeshLambertMaterial({
+        map: facadeTex('punched'), color: base, side: THREE.DoubleSide,
+        emissive: new THREE.Color(p.bldgEdge), emissiveIntensity: em
+      });
+    }
+  }
+
   const lineMat = (c, a) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: a });
   mat.gridA = lineMat(p.grid, p.gridA);
   mat.gridB = lineMat(p.grid, p.gridB);
@@ -421,6 +434,41 @@ function outlineGeometry(pts, h) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+}
+
+/* A block: alternating brick and white vertical strips with punched windows,
+   the drum and its white cap at the west end, a low podium, and balcony slabs. */
+function stripGeometry(pts, h, bay, floors, pick) {
+  const pos = [], uv = [];
+  const n = pts.length;
+  const strip = 7.5;
+  let run = 0;
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 0.8) continue;
+    const segs = Math.max(1, Math.round(len / strip));
+    for (let k = 0; k < segs; k++) {
+      const t0 = k / segs, t1 = (k + 1) / segs;
+      const p0 = [a[0] + dx * t0, a[1] + dz * t0];
+      const p1 = [a[0] + dx * t1, a[1] + dz * t1];
+      const segLen = len / segs;
+      const key = ((k + Math.round(run / strip)) % 2) ? 'brick' : 'white';
+      if (key !== pick) continue;
+      const u0 = 0, u1 = segLen / bay;
+      pos.push(p0[0], 0, p0[1], p1[0], 0, p1[1], p1[0], h, p1[1]);
+      uv.push(u0, 0, u1, 0, u1, floors);
+      pos.push(p0[0], 0, p0[1], p1[0], h, p1[1], p0[0], h, p0[1]);
+      uv.push(u0, 0, u1, floors, u0, floors);
+    }
+    run += len;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
   return g;
 }
 
@@ -596,11 +644,84 @@ function build(data, detail, ground) {
     const bay = style === 'hostel' ? 4.2 : style === 'glazed' ? 3.8 : 3.4;
 
     const holder = new THREE.Group();
-    const walls = new THREE.Mesh(wallGeometry(b.pts, h, bay, floors), mat.facade[style + ':' + (known ? 'base' : 'unknown')]);
+    const isA = /Mens Hostel A/i.test(b.name || '');
+    const walls = new THREE.Mesh(
+      isA ? stripGeometry(b.pts, h, 3.6, floors, 'white') : wallGeometry(b.pts, h, bay, floors),
+      isA ? mat.ablock['white:base'] : mat.facade[style + ':' + (known ? 'base' : 'unknown')]);
     walls.castShadow = true;
     walls.receiveShadow = true;
     walls.userData.id = b.id;
     holder.add(walls);
+
+    const extras = [];
+    if (isA) {
+      const brick = new THREE.Mesh(stripGeometry(b.pts, h, 3.6, floors, 'brick'), mat.ablock['brick:base']);
+      brick.castShadow = true;
+      brick.receiveShadow = true;
+      brick.userData.id = b.id;
+      holder.add(brick);
+      extras.push({ mesh: brick, key: 'brick' });
+      extras.push({ mesh: walls, key: 'white' });
+
+      /* the drum and its white cap at the west end */
+      let wx = Infinity, wxz = 0, wz = Infinity;
+      for (const q of b.pts) { if (q[0] < wx) { wx = q[0]; wxz = q[1]; } if (q[1] < wz) wz = q[1]; }
+      const west = b.pts.filter(q => q[0] < wx + 3.5);
+      const dz2 = west.length ? west.reduce((a2, q) => a2 + q[1], 0) / west.length : wxz;
+      const cxd = b.centroid[0], czd = b.centroid[1];
+      let ox = wx - cxd, oz = dz2 - czd;
+      const ol = Math.hypot(ox, oz) || 1;
+      ox /= ol; oz /= ol;
+      const dx0 = wx + ox * 4.2, dz0 = dz2 + oz * 4.2;
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, h + 1.6, 24, 1, true), mat.ablock['white:base']);
+      drum.position.set(dx0, (h + 1.6) / 2, dz0);
+      drum.userData.id = b.id;
+      drum.castShadow = true;
+      holder.add(drum);
+      extras.push({ mesh: drum, key: 'white' });
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(10.4, 10.4, 1.5, 24), mat.parapet);
+      cap.position.set(dx0, h + 1.9, dz0);
+      cap.userData.matKey = 'parapet';
+      holder.add(cap);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(10.4, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat.parapet);
+      dome.position.set(dx0, h + 2.6, dz0);
+      dome.scale.y = 0.28;
+      dome.userData.matKey = 'parapet';
+      holder.add(dome);
+
+      /* balcony slabs and the low podium on the long elevation */
+      let bi = 0, bl = 0;
+      for (let i = 0; i < b.pts.length; i++) {
+        const a2 = b.pts[i], c2 = b.pts[(i + 1) % b.pts.length];
+        const L = Math.hypot(c2[0] - a2[0], c2[1] - a2[1]);
+        if (L > bl) { bl = L; bi = i; }
+      }
+      const a2 = b.pts[bi], c2 = b.pts[(bi + 1) % b.pts.length];
+      const mx = (a2[0] + c2[0]) / 2, mz = (a2[1] + c2[1]) / 2;
+      let nx = -(c2[1] - a2[1]), nz = c2[0] - a2[0];
+      const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+      if ((mx + nx * 3 - b.centroid[0]) ** 2 + (mz + nz * 3 - b.centroid[1]) ** 2 < (mx - b.centroid[0]) ** 2 + (mz - b.centroid[1]) ** 2) { nx = -nx; nz = -nz; }
+      const ang = Math.atan2(nx, nz);
+      for (let f = 1; f < floors; f += 1) {
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(14, 0.28, 2.4), mat.parapet);
+        slab.position.set(mx + nx * 1.2, f * FLOOR_M, mz + nz * 1.2);
+        slab.rotation.y = ang;
+        slab.userData.matKey = 'parapet';
+        holder.add(slab);
+      }
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(Math.min(56, bl * 0.8), 4.4, 9), mat.ablock['brick:base']);
+      pod.position.set(mx + nx * 5.4, 2.2, mz + nz * 5.4);
+      pod.rotation.y = ang;
+      pod.castShadow = true;
+      pod.userData.id = b.id;
+      holder.add(pod);
+      extras.push({ mesh: pod, key: 'brick' });
+      const podRoof = new THREE.Mesh(new THREE.BoxGeometry(Math.min(56, bl * 0.8) + 1.2, 0.35, 10), mat.parapet);
+      podRoof.position.set(mx + nx * 5.4, 4.55, mz + nz * 5.4);
+      podRoof.rotation.y = ang;
+      podRoof.userData.matKey = 'parapet';
+      holder.add(podRoof);
+    }
 
     const roof = new THREE.Mesh(roofGeometry(b.pts, h), mat.roof);
     roof.userData.matKey = 'roof';
@@ -694,7 +815,7 @@ function build(data, detail, ground) {
 
     holder.userData = { id: b.id, mesh: walls, edges, height: h, known };
     groups.buildings.add(holder);
-    state.buildingById.set(b.id, { data: b, mesh: walls, edges, holder, height: h, known, style });
+    state.buildingById.set(b.id, { data: b, mesh: walls, edges, holder, height: h, known, style, extras: extras.length ? extras : null });
   }
 
   /* connected masses: footprints that are one building on the ground */
@@ -1041,7 +1162,8 @@ function applyTheme(name) {
   for (const [, rec] of state.buildingById) {
     const st = rec.style || 'plain';
     const variant = rec.traced ? 'traced' : (rec.known ? 'base' : 'unknown');
-    rec.mesh.material = mat.facade[st + ':' + variant];
+    if (rec.extras) for (const ex of rec.extras) ex.mesh.material = mat.ablock[ex.key + ':base'];
+    else rec.mesh.material = mat.facade[st + ':' + variant];
     rec.edges.material = mat.bldgEdge;
   }
   if (state.hovered) highlight(state.hovered);
@@ -1060,7 +1182,10 @@ function highlight(id, isSel) {
   const hov = state.hovered === id, sel = state.selected === id;
   const st = rec.style || 'plain';
   const variant = rec.traced ? 'traced' : (rec.known ? 'base' : 'unknown');
-  if (sel) rec.mesh.material = mat.facade[st + ':sel'];
+  const vs = sel ? 'sel' : hov ? 'hover' : 'base';
+  if (rec.extras) {
+    for (const ex of rec.extras) ex.mesh.material = mat.ablock[ex.key + ':' + vs];
+  } else if (sel) rec.mesh.material = mat.facade[st + ':sel'];
   else if (hov) rec.mesh.material = mat.facade[st + ':hover'];
   else rec.mesh.material = mat.facade[st + ':' + variant];
   rec.edges.material = (sel || hov) ? mat.bldgEdgeHi : mat.bldgEdge;

@@ -1,0 +1,42 @@
+{
+  "block": "Men Hostel A Block",
+  "osmId": "304851801",
+  "ownerFloorCount": 17,
+  "status": "rebuild in progress, held from deploy until the owner stops sending frames",
+  "method": "facade built from the owner's photographs; footprint and height from the map data and his floor count",
+  "frames": [
+    {
+      "file": "/downloads/commons-boys-hostel-chennai-478011bb.jpg",
+      "ownerLabel": "confirmed this photograph is A block",
+      "shown": "white and terracotta banded cladding, regular vertical stacks of windows, glazed full-height core under a curved roof canopy, projecting balconies on one wing, lower red-clad podium with white framed windows in front of the tower",
+      "read": "west elevation; the curved canopy is the 20 m round structure the satellite shows at the west end",
+      "source": "owner, via parent, 06:35"
+    },
+    {
+      "file": "/downloads/image-e2a3bd53.jpg",
+      "ownerLabel": "no label given by the owner; parent described it as the face round the corner from the Commons frame",
+      "shown": "ground level from a road, drum at the far left with its white curved cap, red brick vertical strips alternating with white, windows in white frames, low red-roofed podium along the base, mass stepping down at the far end, kerbs and planting at the boundary",
+      "read": "brick is the true cladding colour; the orange in the Commons frame is warm light on the same brick",
+      "source": "owner, via parent, 06:42"
+    },
+    {
+      "file": "/downloads/image-0a232dae.jpg",
+      "ownerLabel": "right-front side",
+      "shown": "drum at the left of the frame, brick clad with a white rim and white cap; red brick strips dominant with narrower white strips between; windows in white frames in regular vertical stacks; single storey red brick podium with a long run of windows and a clipped hedge along the base",
+      "read": "the drum sits on a corner and shows from two faces",
+      "source": "owner, via parent, 06:43; label corrected from 'right side' to 'right-front side' at 06:43"
+    }
+  ],
+  "modelChangesAppliedSoFar": [
+    "alternating brick and white vertical strips on the tower walls, windows in the punched grid",
+    "drum at the west corner with a white rim and cap",
+    "single storey podium along the long elevation with a capping band",
+    "balcony slabs stacked on the long elevation"
+  ],
+  "modelChangesPending": [
+    "brick strips should be wider than the white strips; currently equal",
+    "drum should be brick clad with a white rim, not white throughout",
+    "podium should read as red brick with a long run of windows",
+    "mass steps down at the far end; not modelled, needs the roof plan"
+  ]
+}
