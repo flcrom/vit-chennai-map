@@ -12,6 +12,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MOBILE = matchMedia('(max-width: 900px)').matches;
 const FLOOR_M = 3.2;
 const HOME = { pos: new THREE.Vector3(210, 330, 560), target: new THREE.Vector3(-300, 0, -50) };
+if (MOBILE) { HOME.pos.set(330, 720, 1010); HOME.target.set(-70, 0, 30); }
 
 
 const PALETTE = {
