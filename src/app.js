@@ -683,13 +683,35 @@ function build(data, detail, ground) {
       holder.add(can);
     }
 
-    const edges = new THREE.LineSegments(outlineGeometry(b.pts, h), mat.bldgEdge);
+    let edges;
+    if (b.noOutline) {
+      edges = new THREE.LineSegments(new THREE.BufferGeometry(), mat.bldgEdge);
+    } else {
+      edges = new THREE.LineSegments(outlineGeometry(b.pts, h), mat.bldgEdge);
+    }
     edges.userData.matKey = 'bldgEdge';
     holder.add(edges);
 
     holder.userData = { id: b.id, mesh: walls, edges, height: h, known };
     groups.buildings.add(holder);
     state.buildingById.set(b.id, { data: b, mesh: walls, edges, holder, height: h, known, style });
+  }
+
+  /* connected masses: footprints that are one building on the ground */
+  for (const lk of (data.links || [])) {
+    if (!lk.pts || lk.pts.length < 3) continue;
+    const h = lk.height || FLOOR_M;
+    const holder = new THREE.Group();
+    const walls = new THREE.Mesh(wallGeometry(lk.pts, h, 3.8, Math.max(1, Math.round(h / FLOOR_M))), mat.facade['punched:base']);
+    walls.castShadow = true; walls.receiveShadow = true;
+    holder.add(walls);
+    const roof = new THREE.Mesh(roofGeometry(lk.pts, h), mat.roof);
+    roof.userData.matKey = 'roof';
+    holder.add(roof);
+    const par = new THREE.Mesh(skirtGeometry(offsetPts(lk.pts, lk.centroid[0], lk.centroid[1], 0.2), h - 0.05, h + 0.9), mat.parapet);
+    par.userData.matKey = 'parapet';
+    holder.add(par);
+    groups.buildings.add(holder);
   }
 
   /* traced structures: on the imagery, no mapped footprint */
@@ -1414,6 +1436,18 @@ function animate(now) {
     const off = HOME.pos.clone().sub(HOME.target).multiplyScalar(1.85);
     HOME.pos.copy(HOME.target).add(off);
     state.intro.cameraTo.copy(HOME.pos);
+  }
+  const look = params.get('look');
+  if (look) {
+    const [lx, lz, ld] = look.split(',').map(Number);
+    if (isFinite(lx) && isFinite(lz)) {
+      HOME.target.set(lx, 0, lz);
+      const d = isFinite(ld) ? ld : 180;
+      HOME.pos.set(lx + d * 0.75, d * 0.62, lz + d * 0.95);
+      camera.position.copy(HOME.pos);
+      controls.target.copy(HOME.target);
+      controls.update();
+    }
   }
   if (params.get('still')) { state.intro.done = true; camera.position.copy(HOME.pos); }
 
