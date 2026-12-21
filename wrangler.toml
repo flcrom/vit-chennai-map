@@ -1,0 +1,9 @@
+name = "vitmap"
+compatibility_date = "2026-12-01"
+workers_dev = true
+routes = [
+  { pattern = "vitmap.flcrom.dev", custom_domain = true }
+]
+[assets]
+directory = "./public"
+not_found_handling = "single-page-application"

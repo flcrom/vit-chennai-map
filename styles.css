@@ -656,7 +656,7 @@ input[type="range"]:focus-visible { outline: var(--hair) solid var(--line-2); ou
   .base-clock { font-size: 10px; }
   .base-clock .dim { display: none; }
   .base-sun { gap: var(--s2); }
-  input[type="range"] { width: 78px; }
+  .base-sun input[type="range"] { display: none; }
   .sun-read { display: none; }
   .scale, .north { display: none; }
   .base-right { gap: var(--s2); }

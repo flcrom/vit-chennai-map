@@ -19,6 +19,21 @@ M_PER_DEG_LAT = 110574.0
 M_PER_DEG_LON = 111320.0 * math.cos(math.radians(LAT0))
 FLOOR_M = 3.2                          # one storey, used only when OSM gives levels
 
+# Floor counts the owner of the campus gave on 2026-12-21 (he lives in the hostels).
+# These win over OSM's tags; the conflict is recorded per building.
+OWNER_FLOORS = {
+    '304851801': (17, 'Mens Hostel A Block'),        # OSM said 15 floors / 48 m
+    '1264107708': (16, 'D Block'),                   # OSM: "boys hostel block D1"
+    '1264107709': (16, 'E Block'),                   # OSM: "VIT Chennai Hostel Block D2"
+    '1331630755': (14, 'Ladies Hostel B Block'),     # OSM: no floor count
+    '1264109380': (17, 'Ladies Hostel C Block'),     # OSM said 15
+    '303615097': (8, 'Academic Block 1'),            # agrees with OSM
+    '1331630754': (7, 'Academic Block 2'),           # agrees with OSM
+    '1307421325': (7, 'Academic Block 3'),           # agrees with OSM
+    '1307421337': (None, None),
+    '1331630757': (8, 'Academic Block 4'),           # OSM: no floor count
+}
+
 ROAD_WIDTH = {
     'primary': 14.0, 'primary_link': 7.0, 'secondary': 11.0, 'tertiary': 9.0,
     'residential': 6.5, 'unclassified': 6.0, 'service': 4.5, 'track': 3.0,
@@ -88,6 +103,7 @@ for w in root.findall('way'):
                     pass
         height = None
         height_source = None
+        conflict = None
         if tags.get('height'):
             try:
                 height = float(str(tags['height']).lower().replace('m', '').strip())
@@ -97,9 +113,21 @@ for w in root.findall('way'):
         if height is None and levels:
             height = round(levels * FLOOR_M, 2)
             height_source = 'OSM floor count x %.1f m' % FLOOR_M
+        wid = w.get('id')
+        override = OWNER_FLOORS.get(wid)
+        if override and override[0]:
+            if levels and int(levels) != override[0]:
+                conflict = 'OSM says %d floors, owner says %d' % (levels, override[0])
+            elif not levels:
+                conflict = 'OSM has no floor count, owner says %d' % override[0]
+            else:
+                conflict = 'OSM and owner agree'
+            levels = float(override[0])
+            height = round(levels * FLOOR_M, 2)
+            height_source = 'owner floor count x %.1f m' % FLOOR_M
         buildings.append({
-            'id': w.get('id'),
-            'name': tags.get('name'),
+            'id': wid,
+            'name': (override[1] if override and override[1] else tags.get('name')),
             'kind': tags.get('building'),
             'levels': levels,
             'height': height,
@@ -107,6 +135,7 @@ for w in root.findall('way'):
             'pts': pts,
             'area': round(ring_area(pts)),
             'centroid': centroid(pts),
+            'conflict': conflict if override else None,
             'tags': {k: v for k, v in tags.items() if k in (
                 'building:levels', 'height', 'tourism', 'amenity', 'operator',
                 'roof:shape', 'building:material', 'addr:street')},
@@ -130,7 +159,10 @@ for w in root.findall('way'):
     elif closed and tags.get('amenity') in ('parking', 'events_venue', 'library', 'bank'):
         areas.append({'id': w.get('id'), 'name': tags.get('name'), 'kind': tags.get('amenity'), 'pts': pts})
     elif closed and tags.get('name'):
-        areas.append({'id': w.get('id'), 'name': tags.get('name'), 'kind': 'site', 'pts': pts})
+        nm = tags.get('name')
+        if nm == "E Block Men's Hostel":
+            nm = None   # conflicts with the owner's naming; kept as an unlabelled outline
+        areas.append({'id': w.get('id'), 'name': nm, 'kind': 'site', 'pts': pts})
     else:
         lines.append({'id': w.get('id'), 'tags': {k: v for k, v in tags.items() if k in
                       ('barrier', 'landuse', 'waterway', 'man_made', 'natural')}, 'pts': pts})

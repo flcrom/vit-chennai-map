@@ -711,7 +711,9 @@ function select(id, fly = true) {
     document.getElementById('cardName').textContent = b.name || 'Unnamed footprint';
     const facts = document.getElementById('cardFacts');
     const rows = [];
-    rows.push(['Floors', b.levels ? String(Math.round(b.levels)) : 'not in OSM']);
+    rows.push(['Floors', b.levels
+      ? String(Math.round(b.levels)) + (b.conflict && b.conflict.includes('owner') ? `<small>${b.conflict}</small>` : '')
+      : 'not known']);
     rows.push(['Height', b.height != null
       ? `${b.height.toFixed(1)} m` + (b.heightSource && b.heightSource.includes('floor') ? `<small>${b.levels} floors × ${FLOOR_M} m</small>` : '<small>OSM height tag</small>')
       : `<small>not in OSM — drawn at one storey</small>`]);
@@ -819,8 +821,10 @@ function buildRail() {
 function buildSheet() {
   const d = state.data;
   const known = d.buildings.filter(b => b.height != null).length;
-  const byLevels = d.buildings.filter(b => b.heightSource && b.heightSource.includes('floor')).length;
+  const byOwner = d.buildings.filter(b => b.heightSource && b.heightSource.startsWith('owner')).length;
+  const byLevels = d.buildings.filter(b => b.heightSource && b.heightSource.startsWith('OSM floor')).length;
   const byTag = d.buildings.filter(b => b.heightSource && b.heightSource.includes('tag')).length;
+  const conflicts = d.buildings.filter(b => b.conflict && b.conflict.startsWith('OSM says'));
   const unknown = d.buildings.length - known;
   const unnamed = d.buildings.filter(b => !b.name).length;
   const body = document.getElementById('sheetBody');
@@ -829,9 +833,9 @@ function buildSheet() {
     <p><b>${d.buildings.length} building footprints</b> and <b>${d.roads.length} road segments</b> taken from OpenStreetMap, extracted ${d.meta.fetched}. Every vertex is an OSM node coordinate projected to local metres — nothing is drawn, spaced or resized by hand. Scale is true; north is up.</p>
     <p class="mono">OSM footprints on this campus were traced over satellite imagery (47 ways carry source=digitalglobe). Expect a couple of metres of horizontal error against the ground; the outline is right, the edges are not surveyed.</p>
     <h3>Heights</h3>
-    <p>${byLevels} from an OSM floor count × ${FLOOR_M} m, ${byTag} from an OSM height tag, <b>${unknown} with no height in any source</b> — those are drawn at one storey and marked by a paler face. The floor hairlines on a facade are one per storey and only appear where OSM gives a floor count.</p>
+    <p><b>${byOwner} from a floor count given by a student who lives on campus</b> (2026-12-21), ${byLevels} from an OSM floor count, ${byTag} from an OSM height tag, <b>${unknown} with no height in any source</b> — those are drawn at one storey and marked by a paler face. Where the two sources disagree the student's count is used: ${conflicts.map(b => `${b.name}: ${b.conflict}`).join('; ')}. Height is floors × ${FLOOR_M} m everywhere, which is an estimate of storey height, not a measurement.</p>
     <h3>Not here</h3>
-    <p><b>Alpha Block</b> and <b>Academic Block 5</b> are named on VIT's own site but have no footprint in OpenStreetMap, so they are not on this map. ${unnamed} footprints are unnamed in OSM and stay unnamed here. The campus outline is OSM's own rough polygon, drawn dashed.</p>
+    <p><b>Alpha Block</b>, <b>Academic Block 5</b> and <b>G block</b> have no footprint in OpenStreetMap, so they are not on this map. ${unnamed} footprints are unnamed in OSM and stay unnamed here. OSM's campus outline is a rough polygon that does not follow the real boundary, so it is not drawn. OSM's "E Block Men's Hostel" outline is left unlabelled: the real E block is the building OSM calls Hostel Block D2.</p>
     <h3>Sun</h3>
     <p>Shadow direction is computed from the real solar position for 12.8429 N, 80.1554 E in IST. Below the horizon there is no cast shadow.</p>
     <h3>Licence</h3>
@@ -1032,6 +1036,12 @@ function animate(now) {
   state.intro.cameraTo = HOME.pos.clone();
   camera.position.copy(state.intro.cameraFrom);
   controls.target.copy(HOME.target);
+  if (MOBILE) {
+    const off = HOME.pos.clone().sub(HOME.target).multiplyScalar(1.85);
+    HOME.pos.copy(HOME.target).add(off);
+    state.intro.cameraTo.copy(HOME.pos);
+    if (!params.get('still')) camera.position.copy(state.intro.cameraFrom);
+  }
   if (params.get('still')) { state.intro.done = true; camera.position.copy(HOME.pos); }
 
   buildRail();
