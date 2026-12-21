@@ -13,6 +13,7 @@ const MOBILE = matchMedia('(max-width: 900px)').matches;
 const FLOOR_M = 3.2;
 const HOME = { pos: new THREE.Vector3(210, 330, 560), target: new THREE.Vector3(-300, 0, -50) };
 
+
 const PALETTE = {
   dark: {
     bg: 0x08090a,
@@ -1040,7 +1041,6 @@ function animate(now) {
     const off = HOME.pos.clone().sub(HOME.target).multiplyScalar(1.85);
     HOME.pos.copy(HOME.target).add(off);
     state.intro.cameraTo.copy(HOME.pos);
-    if (!params.get('still')) camera.position.copy(state.intro.cameraFrom);
   }
   if (params.get('still')) { state.intro.done = true; camera.position.copy(HOME.pos); }
 
@@ -1062,38 +1062,4 @@ function animate(now) {
   setTimeout(() => document.getElementById('hint')?.classList.add('off'), 9000);
 
   window.__vit = { state, camera, controls, scene, renderer, select };
-  if (params.get('sh') === 'plain') {
-    shadow.mesh.material = new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 1, side: THREE.DoubleSide, depthTest: false });
-    shadow.mesh.renderOrder = 99;
-    shadow.mesh.frustumCulled = false;
-  }
-  if (params.get('debug')) setTimeout(() => {
-    const rec = [...state.buildingById.values()][0];
-    document.title = JSON.stringify({
-      shadowEnabled: renderer.shadowMap.enabled,
-      castShadow: sun.castShadow,
-      sunIntensity: sun.intensity,
-      sunPos: sun.position.toArray().map(v => Math.round(v)),
-      mapSize: sun.shadow.mapSize.toArray(),
-      camLRTB: [sun.shadow.camera.left, sun.shadow.camera.right, sun.shadow.camera.top, sun.shadow.camera.bottom, sun.shadow.camera.near, sun.shadow.camera.far],
-      bldgCast: rec.mesh.castShadow,
-      groundRecv: groups.ground.children[0].receiveShadow,
-      shadowMap: !!(sun.shadow.map),
-      calls: renderer.info.render.calls,
-      progs: renderer.info.programs.length,
-      shVisible: shadow.group ? shadow.group.visible : 'no group',
-      shInScene: shadow.group ? scene.children.includes(shadow.group) : false,
-      shOpacity: shadow.mat ? shadow.mat.opacity : null,
-      canvasInk: (() => {
-        const c = shadow.canvas, x = c.getContext('2d');
-        const d = x.getImageData(0, 0, c.width, c.height).data;
-        let n = 0; for (let i = 3; i < d.length; i += 4 * 97) if (d[i] > 0) n++;
-        return n;
-      })(),
-      canvasSize: [shadow.canvas.width, shadow.canvas.height],
-
-      shCamPos: sun.shadow.camera.position.toArray().map(v=>Math.round(v)),
-      shMat: sun.shadow.map ? sun.shadow.map.texture.type : null
-    });
-  }, 2500);
 })();
