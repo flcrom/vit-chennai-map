@@ -201,3 +201,33 @@ out = {'meta': {'mpp': round(MPP, 3), 'source': 'Esri World Imagery z18', 'metho
        'trees': trees, 'traced': traced}
 json.dump(out, open(os.path.join(SITE, 'data', 'detail.json'), 'w'), separators=(',', ':'))
 print('bytes', os.path.getsize(os.path.join(SITE, 'data', 'detail.json')))
+
+# ---- ground cover texture: paved / bare against vegetation ----
+_cb = CAMPUS
+EX = (min(p[0] for p in _cb) - 30, max(p[0] for p in _cb) + 30,
+      min(p[1] for p in _cb) - 30, max(p[1] for p in _cb) + 30)
+GW = 1200
+gw_m = (EX[1] - EX[0]) / GW
+GH = max(64, int(round((EX[3] - EX[2]) / gw_m)))
+gh_m = (EX[3] - EX[2]) / GH
+out = np.zeros((GH, GW, 4), np.uint8)
+out[:, :, :3] = 255
+for gy in range(GH):
+    z = EX[2] + (gy + 0.5) * gh_m
+    for gx in range(GW):
+        x = EX[0] + (gx + 0.5) * gw_m
+        px, py = m2px(x, z)
+        px, py = int(px), int(py)
+        if px < 0 or py < 0 or px >= W or py >= H:
+            continue
+        r_, g_, b_ = int(mos[py, px, 0]), int(mos[py, px, 1]), int(mos[py, px, 2])
+        lum_ = 0.3 * r_ + 0.59 * g_ + 0.11 * b_
+        if g_ > r_ + 6 and g_ > b_ + 10 and lum_ > 24:
+            continue
+        if lum_ < 62:
+            continue
+        a = 255 if lum_ > 105 else int((lum_ - 62) / 43 * 255)
+        out[gy, gx, 3] = a
+Image.fromarray(out, 'RGBA').save(os.path.join(SITE, 'data', 'ground.png'))
+json.dump({'bounds': [round(v, 1) for v in EX]}, open(os.path.join(SITE, 'data', 'ground.json'), 'w'))
+print('ground.png', GW, GH, 'bounds', [round(v, 1) for v in EX], 'bytes', os.path.getsize(os.path.join(SITE, 'data', 'ground.png')))

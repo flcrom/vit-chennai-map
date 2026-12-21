@@ -27,7 +27,7 @@ const PALETTE = {
     roof: 0x5d6167, parapet: 0x878b91, plant: 0x6f7379, balcony: 0x82868c,
     bldgEdge: 0xffffff, bldgEdgeA: 0.40, bldgEdgeSel: 1.0,
     floor: 0xffffff, floorA: 0.16,
-    trunk: 0x2b2f34, canopy: 0x4a5158,
+    trunk: 0x2b2f34, canopy: 0x4a5158, paved: 0x585d64,
     ambient: 0xffffff, ambientI: 0.50, sunI: 1.55, sunColor: 0xffffff
   },
   colour: {
@@ -41,7 +41,7 @@ const PALETTE = {
     roof: 0xa9a49a, parapet: 0xe6e0d2, plant: 0x9c968b, balcony: 0xcfc8b8,
     bldgEdge: 0x2c2a26, bldgEdgeA: 0.28, bldgEdgeSel: 1.0,
     floor: 0x2c2a26, floorA: 0.10,
-    trunk: 0x5a4630, canopy: 0x3f6b34,
+    trunk: 0x5a4630, canopy: 0x3f6b34, paved: 0xd2c9b4,
     ambient: 0xfff3e0, ambientI: 0.80, sunI: 1.45, sunColor: 0xfff6e8
   }
 };
@@ -285,6 +285,7 @@ function makeMaterials() {
   mat.site = new THREE.MeshLambertMaterial({ color: p.site, map: noiseTex(p.site, 6) });
   mat.road = new THREE.MeshLambertMaterial({ color: p.road });
   mat.kerb = new THREE.MeshLambertMaterial({ color: p.kerb });
+  mat.paved = new THREE.MeshLambertMaterial({ color: p.paved, map: state.groundTex || null, transparent: true, depthWrite: false });
   mat.water = new THREE.MeshLambertMaterial({ color: p.water });
   mat.waterShore = new THREE.MeshLambertMaterial({ color: p.waterShore });
   mat.sport = new THREE.MeshLambertMaterial({ color: p.sport });
@@ -437,7 +438,7 @@ function seedRand(seed) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-function build(data, detail) {
+function build(data, detail, ground) {
   state.data = data;
   const { buildings, roads, water, sports, areas, pois } = data;
 
@@ -465,6 +466,16 @@ function build(data, detail) {
   site.receiveShadow = true;
   site.userData.matKey = 'site';
   groups.ground.add(site);
+
+  if (ground && ground.tex) {
+    const b = ground.bounds;
+    const w = b[1] - b[0], d = b[3] - b[2];
+    const pg = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat.paved);
+    pg.rotation.x = -Math.PI / 2;
+    pg.position.set(b[0] + w / 2, -0.15, b[2] + d / 2);
+    pg.userData.matKey = 'paved';
+    groups.ground.add(pg);
+  }
 
   const step = 50;
   const minor = [], major = [];
@@ -1379,8 +1390,19 @@ function animate(now) {
   const data = await res.json();
   const detail = await fetch('./data/detail.json').then(r => r.ok ? r.json() : null).catch(() => null);
 
+  const gbounds = await fetch('./data/ground.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  const ground = { bounds: gbounds && gbounds.bounds, tex: null };
+  if (ground.bounds) {
+    try {
+      ground.tex = await new THREE.TextureLoader().loadAsync('./data/ground.png');
+      ground.tex.colorSpace = THREE.SRGBColorSpace;
+      ground.tex.anisotropy = 4;
+    } catch (e) { ground.tex = null; }
+  }
+  state.groundTex = ground.tex;
+
   makeMaterials();
-  build(data, detail || { trees: [], traced: [] });
+  build(data, detail || { trees: [], traced: [] }, ground);
   initShadow();
   applyTheme(theme);
 
